@@ -3182,6 +3182,24 @@ th.sortable-header.sort-desc::after {
   font-weight: 800;
   text-decoration: underline;
 }
+.app-update-btn {
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-radius: 999px;
+  background: #ffffff;
+  color: #0f5f59;
+  padding: 5px 10px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.app-update-btn:hover,
+.app-update-btn:focus-visible {
+  background: #ecfdf5;
+}
+.app-update-btn:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
 @media (max-width: 720px) {
   .two-inline-labels {
     grid-template-columns: 1fr;

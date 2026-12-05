@@ -1,4 +1,4 @@
-const CACHE_NAME = "kaseki25-pwa-v121-person-select-input";
+const CACHE_NAME = "kaseki25-pwa-v122-safe-update-button";
 const REQUIRED_ASSETS = [
   "./", "./index.html", "./styles.css", "./app.js",
   "./vendor/three.min.js", "./vendor/OrbitControls.js", "./grid_reference_data.js",

@@ -17867,12 +17867,75 @@ if (recordForm) {
 }
 
 const offlineStatus = document.getElementById("offline-status");
+const appUpdateBtn = document.getElementById("app-update-btn");
+let appUpdateInProgress = false;
 function setOfflineStatus(text, className = "") {
   if (!offlineStatus) return;
   offlineStatus.textContent = text;
   offlineStatus.classList.remove("ready", "error");
   if (className) offlineStatus.classList.add(className);
 }
+
+function waitForServiceWorkerState(worker, acceptedStates, timeoutMs = 12000) {
+  if (!worker || acceptedStates.includes(worker.state)) return Promise.resolve();
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      worker.removeEventListener("statechange", handleStateChange);
+      window.clearTimeout(timeoutId);
+      resolve();
+    };
+    const handleStateChange = () => {
+      if (acceptedStates.includes(worker.state) || worker.state === "redundant") finish();
+    };
+    const timeoutId = window.setTimeout(finish, timeoutMs);
+    worker.addEventListener("statechange", handleStateChange);
+  });
+}
+
+async function updateAppWithoutDeletingSavedData() {
+  if (appUpdateInProgress) return;
+  if (!navigator.onLine) {
+    setOfflineStatus("オフライン中・データは保存済み", "error");
+    showToast("インターネット接続後に「最新版に更新」を押してください");
+    return;
+  }
+
+  appUpdateInProgress = true;
+  if (appUpdateBtn) {
+    appUpdateBtn.disabled = true;
+    appUpdateBtn.textContent = "更新中…";
+  }
+  setOfflineStatus(`更新前にデータ${state.records.length}件を保存中`);
+
+  try {
+    persist();
+    await saveStateToDurableDb(state);
+    setOfflineStatus("最新版を確認中");
+    if ("serviceWorker" in navigator && location.protocol !== "file:") {
+      const registration = await navigator.serviceWorker.getRegistration();
+      if (registration) {
+        await registration.update();
+        const worker = registration.installing || registration.waiting;
+        await waitForServiceWorkerState(worker, ["installed", "activated"]);
+      }
+    }
+    setOfflineStatus("更新完了・再読み込み中", "ready");
+    window.setTimeout(() => location.reload(), 150);
+  } catch (_error) {
+    appUpdateInProgress = false;
+    if (appUpdateBtn) {
+      appUpdateBtn.disabled = false;
+      appUpdateBtn.textContent = "最新版に更新";
+    }
+    setOfflineStatus("更新できませんでした・データは保存済み", "error");
+    showToast("通信を確認して、もう一度「最新版に更新」を押してください");
+  }
+}
+
+appUpdateBtn?.addEventListener("click", updateAppWithoutDeletingSavedData);
 
 function createSavedHtmlTransferToken() {
   if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
