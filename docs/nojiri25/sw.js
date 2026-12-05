@@ -1,4 +1,4 @@
-const CACHE_NAME = "kaseki25-pwa-v127-plan-page-fit";
+const CACHE_NAME = "kaseki25-pwa-v128-edit-scribe";
 const REQUIRED_ASSETS = [
   "./", "./index.html", "./styles.css", "./app.js",
   "./vendor/pdf/html2canvas.min.js", "./vendor/pdf/jspdf.umd.min.js",

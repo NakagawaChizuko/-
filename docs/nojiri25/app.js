@@ -510,6 +510,7 @@ const editTeamInput = document.getElementById("edit-team");
 const editTeamOtherInput = document.getElementById("edit-team-other");
 const editTeamLeadInput = document.getElementById("edit-team-lead");
 const editRecorderInput = document.getElementById("edit-recorder");
+const editScribeInput = document.getElementById("edit-scribe");
 const rosterStatusEl = document.getElementById("roster-status");
 const recordIdInput = document.getElementById("record-id-input");
 const recordSubmitBtn = document.getElementById("record-submit-btn");
@@ -1165,6 +1166,7 @@ function bindEvents() {
         teamOther: editTeamState.teamOther,
         teamLead: value(editTeamLeadInput?.value),
         recorder: value(editRecorderInput?.value),
+        scribe: value(editScribeInput?.value),
       };
     } else {
       // 入力画面は従来どおり、区画（グリッド）情報フォームの現在値を反映。
@@ -1270,6 +1272,7 @@ function bindEvents() {
           teamOther: value(editSiteSnapshot?.teamOther),
           teamLead: value(editSiteSnapshot?.teamLead),
           recorder: value(editSiteSnapshot?.recorder),
+          scribe: value(editSiteSnapshot?.scribe),
         }
       : {
           levelHeight: value(siteSnapshot?.levelHeight),
@@ -1278,6 +1281,7 @@ function bindEvents() {
           teamOther: value(siteSnapshot?.teamOther),
           teamLead: value(siteSnapshot?.teamLead),
           recorder: value(siteSnapshot?.recorder),
+          scribe: value(siteSnapshot?.scribe),
         };
     const recordTeamState = normalizeTeamState(recordSiteSnapshot.team, recordSiteSnapshot.teamOther);
     const positionMethod = normalizePositionMethod(formData.get("positionMethod"));
@@ -1334,6 +1338,7 @@ function bindEvents() {
       teamOther: recordTeamState.teamOther,
       teamLead: recordSiteSnapshot.teamLead,
       recorder: recordSiteSnapshot.recorder,
+      scribe: recordSiteSnapshot.scribe,
       nameType: value(formData.get("nameType")),
       namePart: value(formData.get("namePart")),
       nameMemo: composeSpecimenName(formData.get("nameType"), formData.get("namePart")),
@@ -2058,6 +2063,11 @@ function bindEvents() {
   if (editRecorderInput) {
     editRecorderInput.addEventListener("input", () => {
       editRecorderInput.classList.remove("overwrite-updated");
+    });
+  }
+  if (editScribeInput) {
+    editScribeInput.addEventListener("input", () => {
+      editScribeInput.classList.remove("overwrite-updated");
     });
   }
 
@@ -5099,6 +5109,9 @@ function clearOverwriteUpdatedState() {
   if (editRecorderInput) {
     editRecorderInput.classList.remove("overwrite-updated");
   }
+  if (editScribeInput) {
+    editScribeInput.classList.remove("overwrite-updated");
+  }
 }
 
 function markOverwriteUpdatedState(previousRecord, nextRecord, previousKuwakuRaw, nextKuwakuRaw) {
@@ -5226,6 +5239,9 @@ function markOverwriteUpdatedState(previousRecord, nextRecord, previousKuwakuRaw
   }
   if (editRecorderInput && value(previousRecord.recorder) !== value(nextRecord.recorder)) {
     editRecorderInput.classList.add("overwrite-updated");
+  }
+  if (editScribeInput && value(previousRecord.scribe) !== value(nextRecord.scribe)) {
+    editScribeInput.classList.add("overwrite-updated");
   }
 }
 
@@ -5888,6 +5904,9 @@ function openRecordForEdit(recordId, preferredKuwaku = "", recordIndexRaw = "") 
   if (editRecorderInput) {
     editRecorderInput.value = value(record.recorder) || value(state.site?.recorder);
   }
+  if (editScribeInput) {
+    editScribeInput.value = value(record.scribe) || value(state.site?.scribe);
+  }
   isOverwriteMode = true;
   overwriteOriginalRecord = { ...record };
   const recordIndex = state.records.findIndex((item) => item === record);
@@ -5948,6 +5967,7 @@ function buildCurrentEditDraftRecord() {
     teamOther: teamState.teamOther,
     teamLead: value(editTeamLeadInput?.value),
     recorder: value(editRecorderInput?.value),
+    scribe: value(editScribeInput?.value),
     specimenPrefix,
     specimenSerial,
     specimenNo: buildSpecimenNo(specimenPrefix, specimenSerial),
@@ -13520,6 +13540,9 @@ function normalizeState(candidate) {
   const kuwakuBlock = normalizeKuwakuBlock(value(candidate.site?.kuwakuBlock) || kuwakuParts.block);
   const kuwakuNo = normalizeKuwakuNo(value(candidate.site?.kuwakuNo) || kuwakuParts.no);
   const teamState = normalizeTeamState(value(candidate.site?.team), value(candidate.site?.teamOther));
+  const recordScribe = Array.isArray(candidate.records)
+    ? candidate.records.map((record) => value(record?.scribe)).find(Boolean) || ""
+    : "";
   // 第25次専用。旧版が端末内に保存した先頭値「24」も自動的に「25」へ移行する。
   if (kuwakuHeadA === "24") kuwakuHeadA = DEFAULT_KUWAKU_HEAD_A;
 
@@ -13535,7 +13558,7 @@ function normalizeState(candidate) {
     teamOther: teamState.teamOther,
     teamLead: value(candidate.site?.teamLead),
     recorder: value(candidate.site?.recorder),
-    scribe: value(candidate.site?.scribe),
+    scribe: value(candidate.site?.scribe) || recordScribe,
   };
 
   if (Array.isArray(candidate.records)) {
@@ -13654,6 +13677,7 @@ function normalizeRecord(item, fallbackSiteRaw = null) {
     teamOther: teamState.teamOther,
     teamLead: value(item.teamLead) || value(fallbackSite.teamLead),
     recorder: value(item.recorder) || value(fallbackSite.recorder),
+    scribe: value(item.scribe) || value(fallbackSite.scribe),
     nameType: specimenNameParts.nameType,
     namePart: specimenNameParts.namePart,
     nameMemo: composeSpecimenName(specimenNameParts.nameType, specimenNameParts.namePart),
