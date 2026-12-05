@@ -15372,11 +15372,19 @@ function buildPlanPdfMapSvg(drawables, kuwakuRaw) {
     .filter((drawable) => drawable?.type !== "totalStation")
     .map((drawable, index) => renderPlanPdfDrawableSvg(drawable, index))
     .join("");
-  const viewBox = { minX: -100, minY: -100, width: PLAN_SIZE_CM + 200, height: PLAN_SIZE_CM + 200 };
+  const viewBoxPadding = getPlanPdfMapPadding(drawables);
+  const viewBoxSize = PLAN_SIZE_CM + viewBoxPadding * 2;
+  const gridInsetMm = (12 + (viewBoxPadding / viewBoxSize) * 138).toFixed(1);
+  const viewBox = {
+    minX: -viewBoxPadding,
+    minY: -viewBoxPadding,
+    width: viewBoxSize,
+    height: viewBoxSize,
+  };
   const cornerLabels = buildPlanCornerLabels(kuwakuRaw);
 
   return `
-    <div class="pdf-plan-shell">
+    <div class="pdf-plan-shell" style="--pdf-plan-grid-inset: ${gridInsetMm}mm">
       <div class="pdf-plan-axis north">北</div>
       <div class="pdf-plan-axis east">東</div>
       <div class="pdf-plan-axis south">南</div>
@@ -15393,6 +15401,40 @@ function buildPlanPdfMapSvg(drawables, kuwakuRaw) {
       </svg>
     </div>
   `;
+}
+
+function getPlanPdfMapPadding(drawablesRaw) {
+  let padding = 50;
+  for (const drawable of Array.isArray(drawablesRaw) ? drawablesRaw : []) {
+    if (drawable?.type === "totalStation") continue;
+    const extent = getPlanDrawableExtent(drawable);
+    const x = Number(drawable?.x);
+    const y = Number(drawable?.y);
+    if (
+      !extent ||
+      !Number.isFinite(x) ||
+      !Number.isFinite(y) ||
+      ![extent.minX, extent.maxX, extent.minY, extent.maxY].every(Number.isFinite)
+    ) {
+      return 100;
+    }
+
+    const labelX = clamp(x + 6, -98, PLAN_SIZE_CM + 98);
+    const labelY = clamp(y - 6, -92, PLAN_SIZE_CM + 98);
+    const labelWidth = value(drawable.label).length * 8;
+    padding = Math.max(
+      padding,
+      -extent.minX + 6,
+      extent.maxX - PLAN_SIZE_CM + 6,
+      -extent.minY + 6,
+      extent.maxY - PLAN_SIZE_CM + 6,
+      -labelX + 6,
+      labelX + labelWidth - PLAN_SIZE_CM + 6,
+      -labelY + 12,
+      labelY + 12 - PLAN_SIZE_CM
+    );
+  }
+  return Math.min(100, Math.ceil(padding / 10) * 10);
 }
 
 function renderPlanPdfDrawableSvg(drawable, index = 0) {
@@ -15705,6 +15747,7 @@ function paginatePdfPages(pdfDocument, maxHeightPx) {
     if (planRecords) {
       const planTable = planRecords.querySelector("table");
       if (!planTable) return;
+      if (sourcePage.getBoundingClientRect().height <= maxHeightPx - 16) return;
       planRecords.remove();
       const pages = paginatePdfTable(pdfDocument, sourcePage, planTable, planRecords, maxHeightPx);
       sourcePage.after(...pages);
@@ -15965,10 +16008,10 @@ function buildPdfPrintStyles(pageSizeRaw) {
       border-radius: 4px;
       padding: 1px 5px;
     }
-    .pdf-plan-corner.top-left { top: 34mm; left: 34mm; }
-    .pdf-plan-corner.top-right { top: 34mm; right: 34mm; }
-    .pdf-plan-corner.bottom-left { bottom: 34mm; left: 34mm; }
-    .pdf-plan-corner.bottom-right { bottom: 34mm; right: 34mm; }
+    .pdf-plan-corner.top-left { top: var(--pdf-plan-grid-inset); left: var(--pdf-plan-grid-inset); }
+    .pdf-plan-corner.top-right { top: var(--pdf-plan-grid-inset); right: var(--pdf-plan-grid-inset); }
+    .pdf-plan-corner.bottom-left { bottom: var(--pdf-plan-grid-inset); left: var(--pdf-plan-grid-inset); }
+    .pdf-plan-corner.bottom-right { bottom: var(--pdf-plan-grid-inset); right: var(--pdf-plan-grid-inset); }
     .pdf-plan-legend {
       margin-top: 6px;
       display: flex;
