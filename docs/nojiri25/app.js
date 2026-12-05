@@ -671,6 +671,10 @@ const exportCardCsvBtn = document.getElementById("export-card-csv-btn");
 const exportListPdfBtn = document.getElementById("export-list-pdf-btn");
 const exportCardPdfBtn = document.getElementById("export-card-pdf-btn");
 const exportPlanPdfBtn = document.getElementById("export-plan-pdf-btn");
+const pdfSavePanel = document.getElementById("pdf-save-panel");
+const pdfSaveHint = document.getElementById("pdf-save-hint");
+const pdfSaveBtn = document.getElementById("pdf-save-btn");
+let pendingPdfExport = null;
 const exportJsonBtn = document.getElementById("export-json-btn");
 const exportJsonDateList = document.getElementById("export-json-date-list");
 const exportJsonSelectAllBtn = document.getElementById("export-json-select-all-btn");
@@ -2134,24 +2138,48 @@ function bindEvents() {
     });
   }
 
-  exportListCsvBtn.addEventListener("click", () => {
+  exportListCsvBtn.addEventListener("click", async () => {
     if (!getListExportRecords().length) {
       showToast("CSV出力対象データがありません");
       return;
     }
     const csv = buildListCsv();
-    downloadFile(`nojiri-kaseki-list-${timestamp()}.csv`, csv, "text/csv;charset=utf-8");
-    showToast("リストCSVを書き出しました");
+    const result = await shareOrDownloadFile(
+      `nojiri-kaseki-list-${timestamp()}.csv`,
+      csv,
+      "text/csv;charset=utf-8"
+    );
+    if (result === "shared") {
+      showToast("共有メニューから「ファイルに保存」を選んでください");
+    } else if (result === "cancelled") {
+      showToast("CSVの保存をキャンセルしました");
+    } else if (result === "download-fallback") {
+      showToast("共有を開けなかったため、リストCSVをダウンロードしました");
+    } else if (result === "downloaded") {
+      showToast("リストCSVをダウンロードしました");
+    }
   });
 
-  exportCardCsvBtn.addEventListener("click", () => {
+  exportCardCsvBtn.addEventListener("click", async () => {
     if (!getCardExportRecords().length) {
       showToast("カードCSVの出力対象データがありません");
       return;
     }
     const csv = buildCardCsv();
-    downloadFile(`nojiri-kaseki-card-${timestamp()}.csv`, csv, "text/csv;charset=utf-8");
-    showToast("カードCSVを書き出しました");
+    const result = await shareOrDownloadFile(
+      `nojiri-kaseki-card-${timestamp()}.csv`,
+      csv,
+      "text/csv;charset=utf-8"
+    );
+    if (result === "shared") {
+      showToast("共有メニューから「ファイルに保存」を選んでください");
+    } else if (result === "cancelled") {
+      showToast("CSVの保存をキャンセルしました");
+    } else if (result === "download-fallback") {
+      showToast("共有を開けなかったため、カードCSVをダウンロードしました");
+    } else if (result === "downloaded") {
+      showToast("カードCSVをダウンロードしました");
+    }
   });
 
   if (exportListPdfBtn) {
@@ -2171,6 +2199,23 @@ function bindEvents() {
       exportPlanPdf();
     });
   }
+
+  pdfSaveBtn?.addEventListener("click", async () => {
+    if (!pendingPdfExport) {
+      showToast("保存するPDFがありません");
+      return;
+    }
+    const result = await shareOrDownloadBlobFile(pendingPdfExport.fileName, pendingPdfExport.blob);
+    if (result === "shared") {
+      showToast("共有メニューから「ファイルに保存」を選んでください");
+    } else if (result === "cancelled") {
+      showToast("PDFの保存をキャンセルしました");
+    } else if (result === "download-fallback") {
+      showToast("共有を開けなかったため、PDFをダウンロードしました");
+    } else if (result === "downloaded") {
+      showToast("PDFをダウンロードしました");
+    }
+  });
 
   exportJsonDateList?.addEventListener("change", (event) => {
     const checkbox = event.target.closest("input[data-json-export-date]");
@@ -14785,7 +14830,7 @@ function buildCardCsv() {
   return [header, ...rows].map((row) => row.map(csvCell).join(",")).join("\n");
 }
 
-function exportListPdf() {
+async function exportListPdf() {
   const records = getListExportRecords();
   if (!records.length) {
     showToast("PDF出力対象データがありません");
@@ -14809,34 +14854,30 @@ function exportListPdf() {
     statusLabel,
     specimenRangeLabel,
   });
-  const opened = openPdfPrintWindow({
+  await exportPdfOutput({
     title: "化石遺物リストout＿出力.pdf",
     pageSize: "A3 landscape",
     bodyHtml: html,
+    desktopMessage: "リストPDFの印刷画面を開きました（保存先でPDFを選択）",
   });
-  if (opened) {
-    showToast("リストPDFの印刷画面を開きました（保存先でPDFを選択）");
-  }
 }
 
-function exportCardPdf() {
+async function exportCardPdf() {
   const records = getCardExportRecords();
   if (!records.length) {
     showToast("カードPDFの出力対象データがありません");
     return;
   }
   const html = buildCardPdfHtml(records);
-  const opened = openPdfPrintWindow({
+  await exportPdfOutput({
     title: "化石遺物カードout＿出力.pdf",
     pageSize: "A4 portrait",
     bodyHtml: html,
+    desktopMessage: "カードPDFの印刷画面を開きました（保存先でPDFを選択）",
   });
-  if (opened) {
-    showToast("カードPDFの印刷画面を開きました（保存先でPDFを選択）");
-  }
 }
 
-function exportPlanPdf() {
+async function exportPlanPdf() {
   const groups = buildPlanPdfGroupsForExport({
     kuwakuValue: exportPlanKuwaku,
     categoryValue: exportPlanCategory,
@@ -14849,14 +14890,25 @@ function exportPlanPdf() {
     return;
   }
   const html = buildPlanPdfHtml(groups);
-  const opened = openPdfPrintWindow({
+  await exportPdfOutput({
     title: "層準別平面図out＿出力.pdf",
     pageSize: "A4 portrait",
     bodyHtml: html,
+    desktopMessage: "平面図PDFの印刷画面を開きました（保存先でPDFを選択）",
   });
-  if (opened) {
-    showToast("平面図PDFの印刷画面を開きました（保存先でPDFを選択）");
+}
+
+async function exportPdfOutput({ title, pageSize, bodyHtml, desktopMessage }) {
+  const isAppleMobile =
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isStandaloneApp = window.matchMedia?.("(display-mode: standalone)")?.matches || navigator.standalone === true;
+  if (isAppleMobile || isStandaloneApp) {
+    await createPdfFile({ title, pageSize, bodyHtml });
+    return;
   }
+  const opened = openPdfPrintWindow({ title, pageSize, bodyHtml });
+  if (opened) showToast(desktopMessage);
 }
 
 function buildListPdfHtml(records, options = {}) {
@@ -15519,6 +15571,201 @@ function openPdfPrintWindow({ title, pageSize, bodyHtml }) {
     showToast("PDF出力の画面を開けませんでした（ポップアップ設定を確認）");
     return false;
   }
+}
+
+async function createPdfFile({ title, pageSize, bodyHtml }) {
+  if (typeof window.html2canvas !== "function" || typeof window.jspdf?.jsPDF !== "function") {
+    showToast("PDF作成部品を読み込めません。オンラインで「最新版に更新」を押してください");
+    return;
+  }
+
+  let frame;
+  try {
+    showToast("PDFを作成しています…");
+    persist();
+    const isA3 = /\bA3\b/i.test(pageSize);
+    const isLandscape = /\blandscape\b/i.test(pageSize);
+    const paperWidthMm = isA3 ? (isLandscape ? 420 : 297) : (isLandscape ? 297 : 210);
+    const paperHeightMm = isA3 ? (isLandscape ? 297 : 420) : (isLandscape ? 210 : 297);
+    const marginMm = 10;
+    const contentWidthMm = paperWidthMm - marginMm * 2;
+    const contentHeightMm = paperHeightMm - marginMm * 2;
+    const contentWidthPx = Math.round((contentWidthMm * 96) / 25.4);
+    const contentHeightPx = Math.round((contentHeightMm * 96) / 25.4);
+    const pageHtml = `<!doctype html>
+      <html lang="ja"><head><meta charset="utf-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1" />
+      <style>${buildPdfPrintStyles(pageSize)}
+        html, body { width: ${contentWidthPx}px !important; margin: 0 !important; }
+        body { min-height: 0 !important; padding: 0 !important; overflow: visible !important; }
+        .pdf-screen-actions { display: none !important; }
+        .pdf-page { width: 100% !important; }
+        .pdf-page-break { page-break-after: auto !important; }
+      </style></head><body>${bodyHtml}</body></html>`;
+    frame = document.createElement("iframe");
+    frame.setAttribute("aria-hidden", "true");
+    frame.title = "PDF作成";
+    frame.style.position = "fixed";
+    frame.style.left = "-10000px";
+    frame.style.top = "0";
+    frame.style.width = `${contentWidthPx}px`;
+    frame.style.height = `${contentHeightPx}px`;
+    frame.style.border = "0";
+    const loaded = new Promise((resolve, reject) => {
+      frame.onload = resolve;
+      frame.onerror = () => reject(new Error("PDF用ページを読み込めませんでした"));
+    });
+    frame.srcdoc = pageHtml;
+    document.body.appendChild(frame);
+    await loaded;
+
+    const pdfDocument = frame.contentDocument;
+    if (!pdfDocument?.body) throw new Error("PDF用ページを開けませんでした");
+    await pdfDocument.fonts?.ready;
+    await Promise.all(
+      Array.from(pdfDocument.images, async (image) => {
+        if (typeof image.decode === "function") {
+          await image.decode();
+        } else if (!image.complete) {
+          await new Promise((resolve, reject) => {
+            image.onload = resolve;
+            image.onerror = () => reject(new Error("PDF内の画像を読み込めませんでした"));
+          });
+        }
+      })
+    );
+
+    const pages = paginatePdfPages(pdfDocument, contentHeightPx);
+    if (!pages.length) throw new Error("PDFに出力するページがありません");
+    const pdf = new window.jspdf.jsPDF({
+      orientation: isLandscape ? "landscape" : "portrait",
+      unit: "mm",
+      format: isA3 ? "a3" : "a4",
+      compress: true,
+    });
+    pdf.setProperties({ title: title.replace(/\.pdf$/i, "") });
+
+    for (let index = 0; index < pages.length; index += 1) {
+      const page = pages[index];
+      const rect = page.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) throw new Error("PDFページの大きさを取得できません");
+      const canvas = await window.html2canvas(page, {
+        backgroundColor: "#ffffff",
+        scale: 1.5,
+        width: Math.ceil(rect.width),
+        height: Math.ceil(rect.height),
+        windowWidth: contentWidthPx,
+        windowHeight: Math.max(contentHeightPx, Math.ceil(rect.height)),
+        scrollX: 0,
+        scrollY: 0,
+        useCORS: false,
+        logging: false,
+      });
+      let imageData;
+      try {
+        imageData = canvas.toDataURL("image/jpeg", 0.9);
+      } catch (error) {
+        canvas.width = 0;
+        canvas.height = 0;
+        throw new Error(`PDF画像を作れませんでした: ${error.message}`);
+      }
+      if (index > 0) pdf.addPage();
+      const imageHeightMm = (contentWidthMm * canvas.height) / canvas.width;
+      const fit = Math.min(1, contentHeightMm / imageHeightMm);
+      const drawWidthMm = contentWidthMm * fit;
+      const drawHeightMm = imageHeightMm * fit;
+      pdf.addImage(
+        imageData,
+        "JPEG",
+        (paperWidthMm - drawWidthMm) / 2,
+        marginMm,
+        drawWidthMm,
+        drawHeightMm,
+        undefined,
+        "FAST"
+      );
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+
+    pendingPdfExport = {
+      fileName: title,
+      blob: pdf.output("blob"),
+    };
+    pdfSaveHint.textContent = `${title}を作成しました。下のボタンを押して、共有メニューから保存先を選んでください。`;
+    pdfSavePanel.hidden = false;
+    pdfSavePanel.scrollIntoView({ behavior: "smooth", block: "center" });
+    showToast("PDFを作成しました。下の「PDFファイルを保存」を押してください");
+  } catch (error) {
+    showToast(`PDFを作成できませんでした: ${error.message || "原因不明のエラー"}`);
+  } finally {
+    frame?.remove();
+  }
+}
+
+function paginatePdfPages(pdfDocument, maxHeightPx) {
+  const root = pdfDocument.body;
+  const originalPages = Array.from(root.querySelectorAll(".pdf-page"));
+  originalPages.forEach((sourcePage) => {
+    const listTable = sourcePage.querySelector(".pdf-list-table");
+    if (listTable) {
+      const pages = paginatePdfTable(pdfDocument, sourcePage, listTable, null, maxHeightPx);
+      sourcePage.replaceWith(...pages);
+      return;
+    }
+    const planRecords = sourcePage.querySelector(".pdf-plan-records");
+    if (planRecords) {
+      const planTable = planRecords.querySelector("table");
+      if (!planTable) return;
+      planRecords.remove();
+      const pages = paginatePdfTable(pdfDocument, sourcePage, planTable, planRecords, maxHeightPx);
+      sourcePage.after(...pages);
+    }
+  });
+  return Array.from(root.querySelectorAll(".pdf-page"));
+}
+
+function paginatePdfTable(pdfDocument, sourcePage, sourceTable, sourceSection, maxHeightPx) {
+  const sourceBody = sourceTable.tBodies[0];
+  if (!sourceBody || sourceBody.rows.length === 0) return [];
+  const rows = Array.from(sourceBody.rows, (row) => row.cloneNode(true));
+  const pages = [];
+  const root = pdfDocument.body;
+  const createPage = () => {
+    const page = pdfDocument.createElement("section");
+    page.className = sourcePage.className.replace(/\bpdf-page-break\b/g, "").trim();
+    const header = sourcePage.querySelector(".pdf-header");
+    if (header) page.appendChild(header.cloneNode(true));
+
+    const table = sourceTable.cloneNode(false);
+    if (sourceTable.tHead) table.appendChild(sourceTable.tHead.cloneNode(true));
+    const body = pdfDocument.createElement("tbody");
+    table.appendChild(body);
+    if (sourceSection) {
+      const section = sourceSection.cloneNode(false);
+      const heading = sourceSection.querySelector("h2");
+      if (heading) section.appendChild(heading.cloneNode(true));
+      section.appendChild(table);
+      page.appendChild(section);
+    } else {
+      page.appendChild(table);
+    }
+    root.appendChild(page);
+    return { page, body };
+  };
+
+  let current = createPage();
+  rows.forEach((row) => {
+    current.body.appendChild(row);
+    if (current.page.getBoundingClientRect().height > maxHeightPx && current.body.rows.length > 1) {
+      current.body.removeChild(row);
+      pages.push(current.page);
+      current = createPage();
+      current.body.appendChild(row);
+    }
+  });
+  pages.push(current.page);
+  return pages;
 }
 
 function buildPdfPrintStyles(pageSizeRaw) {
@@ -16931,6 +17178,38 @@ function showToast(message) {
 
 function downloadFile(fileName, text, mimeType) {
   const blob = new Blob([text], { type: mimeType });
+  downloadBlobFile(fileName, blob);
+}
+
+async function shareOrDownloadFile(fileName, text, mimeType) {
+  return shareOrDownloadBlobFile(fileName, new Blob([text], { type: mimeType }));
+}
+
+async function shareOrDownloadBlobFile(fileName, blob) {
+  const isMobileDevice =
+    /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (isMobileDevice && typeof navigator.share === "function" && typeof File === "function") {
+    const fileType = blob.type || "application/octet-stream";
+    const file = new File([blob], fileName, { type: fileType.split(";")[0] });
+    try {
+      if (typeof navigator.canShare !== "function" || navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: fileName });
+        return "shared";
+      }
+    } catch (error) {
+      if (error?.name === "AbortError") {
+        return "cancelled";
+      }
+      downloadBlobFile(fileName, blob);
+      return "download-fallback";
+    }
+  }
+  downloadBlobFile(fileName, blob);
+  return "downloaded";
+}
+
+function downloadBlobFile(fileName, blob) {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
@@ -16938,7 +17217,7 @@ function downloadFile(fileName, text, mimeType) {
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function escapeHtml(input) {

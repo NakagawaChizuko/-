@@ -1,6 +1,7 @@
-const CACHE_NAME = "kaseki25-pwa-v123-ios-pdf-preview";
+const CACHE_NAME = "kaseki25-pwa-v125-direct-pdf";
 const REQUIRED_ASSETS = [
   "./", "./index.html", "./styles.css", "./app.js",
+  "./vendor/pdf/html2canvas.min.js", "./vendor/pdf/jspdf.umd.min.js",
   "./vendor/three.min.js", "./vendor/OrbitControls.js", "./grid_reference_data.js",
   "./team_roster_data.js", "./manifest.webmanifest", "./icon.svg", "./icon-512.png"
 ];

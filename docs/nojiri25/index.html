@@ -1019,6 +1019,12 @@
           </div>
         </section>
 
+        <section id="pdf-save-panel" class="panel" hidden>
+          <h2>作成したPDFを保存</h2>
+          <p id="pdf-save-hint" class="hint-text"></p>
+          <button id="pdf-save-btn" type="button">PDFファイルを保存</button>
+        </section>
+
         <section class="panel">
           <h2>データ入出力（JSON）</h2>
           <p class="hint-text">3Dデータを添付した記録は、3Dファイル本体をBase64化してJSON内に含めます。</p>
@@ -1171,9 +1177,11 @@
 
     <script src="./vendor/three.min.js"></script>
     <script src="./vendor/OrbitControls.js"></script>
+    <script src="./vendor/pdf/html2canvas.min.js"></script>
+    <script src="./vendor/pdf/jspdf.umd.min.js"></script>
     <script src="./shapes/inline_data.js?v=20260308-inline1"></script>
     <script src="./team_roster_data.js?v=20260805-ts-public1"></script>
     <script src="./grid_reference_data.js?v=20260805-grid2"></script>
-    <script src="./app.js?v=20261205-ios-pdf-preview1"></script>
+    <script src="./app.js?v=20261205-direct-pdf1"></script>
   </body>
 </html>
