@@ -7881,7 +7881,7 @@ function buildOutputCellEditFieldsHtml(record, editKey) {
       return `
         <label>
           <span class="label-title">発見者氏名</span>
-          <input name="discoverer" type="text" value="${escapeHtml(value(record?.discoverer))}" />
+          <input name="discoverer" type="text" list="recording-practice-candidate-list" placeholder="候補から選択、または手入力" value="${escapeHtml(value(record?.discoverer))}" />
         </label>
       `;
     case "identifier":
