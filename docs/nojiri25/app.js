@@ -2334,6 +2334,39 @@ function jpegPhotoFileName(fileNameRaw) {
   return `${baseName}.jpg`;
 }
 
+function formatPhotoCaptionDate(dateRaw) {
+  const match = value(dateRaw).match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (!match) return value(dateRaw);
+  return `${match[1]}年${Number(match[2])}月${Number(match[3])}日`;
+}
+
+function buildDefaultPhotoCaption({ date = "", kuwaku = "", specimenNo = "", nameMemo = "" } = {}) {
+  return [formatPhotoCaptionDate(date), value(kuwaku), value(specimenNo), value(nameMemo)]
+    .filter(Boolean)
+    .join(" ");
+}
+
+function buildDefaultPhotoCaptionFromInput() {
+  const kuwaku = currentKuwakuForDuplicateWarning("input-tab") || value(state.site?.kuwaku);
+  const nameMemo = composeSpecimenName(recordForm?.elements?.nameType?.value, recordForm?.elements?.namePart?.value);
+  return buildDefaultPhotoCaption({
+    date: value(siteForm?.elements?.date?.value) || value(state.site?.date),
+    kuwaku,
+    specimenNo: value(specimenNoInput?.value),
+    nameMemo,
+  });
+}
+
+function buildDefaultPhotoCaptionFromRecord(recordRaw) {
+  const record = recordRaw && typeof recordRaw === "object" ? recordRaw : {};
+  return buildDefaultPhotoCaption({
+    date: getRecordDate(record),
+    kuwaku: getRecordKuwaku(record),
+    specimenNo: parseSpecimenNo(record.specimenNo, record.specimenPrefix, record.specimenSerial).specimenNo,
+    nameMemo: value(record.nameMemo) || composeSpecimenName(record.nameType, record.namePart),
+  });
+}
+
 async function addPhotosFromFiles(fileList) {
   const files = Array.from(fileList || []);
   if (!files.length) {
@@ -2353,7 +2386,7 @@ async function addPhotosFromFiles(fileList) {
         id: newId("photo"),
         name: jpegPhotoFileName(file.name),
         dataUrl,
-        caption: "",
+        caption: buildDefaultPhotoCaptionFromInput(),
         createdAt: new Date().toISOString(),
       });
       added = true;
@@ -7855,7 +7888,7 @@ function buildOutputCellEditFieldsHtml(record, editKey) {
       return `
         <label>
           <span class="label-title">判定者氏名</span>
-          <input name="identifier" type="text" value="${escapeHtml(value(record?.identifier))}" />
+          <input name="identifier" type="text" list="identifier-candidate-list" placeholder="候補から選択、または手入力" value="${escapeHtml(value(record?.identifier))}" />
         </label>
       `;
     case "levelRead":
@@ -8093,6 +8126,14 @@ function renderOutputCellEditPhotoDraft() {
 
 async function addOutputCellEditPhotosFromFiles(fileList) {
   const files = Array.from(fileList || []);
+  const record = activeOutputCellEdit
+    ? findRecordByEditContext(
+        activeOutputCellEdit.recordId,
+        activeOutputCellEdit.recordIndex,
+        activeOutputCellEdit.recordSnapshot
+      )
+    : null;
+  const defaultCaption = buildDefaultPhotoCaptionFromRecord(record);
   for (const file of files) {
     try {
       const dataUrl = await loadImageFileDataUrlWithFallback(file, {
@@ -8105,7 +8146,7 @@ async function addOutputCellEditPhotosFromFiles(fileList) {
         id: newId("photo"),
         name: jpegPhotoFileName(file.name),
         dataUrl,
-        caption: "",
+        caption: defaultCaption,
         createdAt: nowIso(),
       });
       renderOutputCellEditPhotoDraft();

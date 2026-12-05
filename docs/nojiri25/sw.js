@@ -1,4 +1,4 @@
-const CACHE_NAME = "kaseki25-pwa-v118-safe-backup-restore";
+const CACHE_NAME = "kaseki25-pwa-v119-identifier-photo-caption";
 const REQUIRED_ASSETS = [
   "./", "./index.html", "./styles.css", "./app.js",
   "./vendor/three.min.js", "./vendor/OrbitControls.js", "./grid_reference_data.js",
