@@ -3183,6 +3183,9 @@ th.sortable-header.sort-desc::after {
   text-decoration: underline;
 }
 @media (max-width: 720px) {
+  .two-inline-labels {
+    grid-template-columns: 1fr;
+  }
   .grid-position-fields {
     grid-template-columns: 1fr;
   }

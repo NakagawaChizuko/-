@@ -13,7 +13,7 @@
     <title>第25次野尻湖湖底発掘　化石・遺物 入力フォーム</title>
     <link rel="manifest" href="./manifest.webmanifest?v=20260807-offline1" />
     <link rel="apple-touch-icon" sizes="512x512" href="./icon-512.png" />
-    <link rel="stylesheet" href="./styles.css?v=20261013-image-fields1" />
+    <link rel="stylesheet" href="./styles.css?v=20261205-person-select-input1" />
   </head>
   <body>
     <header class="app-header">
@@ -80,7 +80,10 @@
               <input name="recorder" type="text" />
             </label>
             <label class="site-recorder large-input"><span class="label-title">入力者<span class="required">*</span></span>
-              <input name="scribe" type="text" list="recording-practice-candidate-list" placeholder="候補から選択、または手入力" />
+              <select data-person-choice-list="recording-practice-candidate-list" data-person-choice-target="scribe">
+                <option value="">候補から選択</option>
+              </select>
+              <input name="scribe" type="text" placeholder="手入力" />
               <datalist id="recording-practice-candidate-list">
                 <option value="蛯名 明"></option>
                 <option value="神田泰二"></option>
@@ -221,10 +224,16 @@
             </fieldset>
             <div class="two-inline-labels span-2">
               <label><span class="label-title">発見者氏名<span class="required">*</span></span>
-                <input name="discoverer" type="text" list="recording-practice-candidate-list" placeholder="候補から選択、または手入力" />
+                <select data-person-choice-list="recording-practice-candidate-list" data-person-choice-target="discoverer">
+                  <option value="">候補から選択</option>
+                </select>
+                <input name="discoverer" type="text" placeholder="手入力" />
               </label>
               <label><span class="label-title">判定者氏名<span class="required">*</span></span>
-                <input name="identifier" type="text" list="identifier-candidate-list" placeholder="候補から選択、または手入力" />
+                <select data-person-choice-list="identifier-candidate-list" data-person-choice-target="identifier">
+                  <option value="">候補から選択</option>
+                </select>
+                <input name="identifier" type="text" placeholder="手入力" />
                 <datalist id="identifier-candidate-list">
                   <option value="小笠原 永隆"></option>
                   <option value="神田泰二"></option>
@@ -1164,6 +1173,6 @@
     <script src="./shapes/inline_data.js?v=20260308-inline1"></script>
     <script src="./team_roster_data.js?v=20260805-ts-public1"></script>
     <script src="./grid_reference_data.js?v=20260805-grid2"></script>
-    <script src="./app.js?v=20261205-participant-candidates1"></script>
+    <script src="./app.js?v=20261205-person-select-input1"></script>
   </body>
 </html>

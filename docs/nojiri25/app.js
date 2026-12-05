@@ -938,6 +938,7 @@ function bindEvents() {
       }
     });
   });
+  bindPersonChoiceSelects(document);
   bindLayerChoiceSelects();
   if (customLargeImageFileInput) {
     customLargeImageFileInput.addEventListener("change", async (event) => {
@@ -2618,6 +2619,48 @@ function stopBrowserCamera() {
   }
 }
 
+function bindPersonChoiceSelects(root = document) {
+  if (!(root instanceof Document || root instanceof Element)) return;
+  root.querySelectorAll("select[data-person-choice-target]").forEach((select) => {
+    if (!(select instanceof HTMLSelectElement)) return;
+    const targetName = value(select.dataset.personChoiceTarget);
+    const listId = value(select.dataset.personChoiceList);
+    const sourceList = listId ? document.getElementById(listId) : null;
+    const container = select.closest("label") || root;
+    const input = container.querySelector(`input[name="${targetName}"]`);
+    if (!(input instanceof HTMLInputElement)) return;
+
+    if (select.dataset.personChoicePopulated !== "1") {
+      const options = [new Option("候補から選択", "")];
+      if (sourceList instanceof HTMLDataListElement) {
+        sourceList.querySelectorAll("option").forEach((option) => {
+          const optionValue = value(option.value);
+          if (optionValue) options.push(new Option(optionValue, optionValue));
+        });
+      }
+      select.replaceChildren(...options);
+      select.dataset.personChoicePopulated = "1";
+    }
+
+    const syncSelectFromInput = () => {
+      const inputValue = value(input.value);
+      const hasOption = Array.from(select.options).some((option) => option.value === inputValue);
+      select.value = hasOption ? inputValue : "";
+    };
+    if (select.dataset.personChoiceBound !== "1") {
+      select.addEventListener("change", () => {
+        if (value(select.value)) {
+          input.value = value(select.value);
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+      });
+      input.addEventListener("input", syncSelectFromInput);
+      select.dataset.personChoiceBound = "1";
+    }
+    syncSelectFromInput();
+  });
+}
+
 function bindLayerChoiceSelects() {
   document.querySelectorAll("select[data-layer-choice-target]").forEach((select) => {
     if (!(select instanceof HTMLSelectElement)) return;
@@ -2989,6 +3032,7 @@ function hydrateSiteForm() {
   if (siteForm.elements.scribe) {
     siteForm.elements.scribe.value = state.site.scribe || "";
   }
+  bindPersonChoiceSelects(siteForm);
   syncLevelAltitudePreviews();
 }
 
@@ -5591,6 +5635,7 @@ function populateRecordForm(record) {
   recordForm.elements.unit.value = record.unit || "";
   recordForm.elements.discoverer.value = record.discoverer || "";
   recordForm.elements.identifier.value = record.identifier || "";
+  bindPersonChoiceSelects(recordForm);
   recordForm.elements.levelUpperCm.value = record.levelUpperCm || "";
   recordForm.elements.levelLowerCm.value = record.levelLowerCm || "";
   syncLevelAltitudePreviews();
@@ -7881,14 +7926,20 @@ function buildOutputCellEditFieldsHtml(record, editKey) {
       return `
         <label>
           <span class="label-title">発見者氏名</span>
-          <input name="discoverer" type="text" list="recording-practice-candidate-list" placeholder="候補から選択、または手入力" value="${escapeHtml(value(record?.discoverer))}" />
+          <select data-person-choice-list="recording-practice-candidate-list" data-person-choice-target="discoverer">
+            <option value="">候補から選択</option>
+          </select>
+          <input name="discoverer" type="text" placeholder="手入力" value="${escapeHtml(value(record?.discoverer))}" />
         </label>
       `;
     case "identifier":
       return `
         <label>
           <span class="label-title">判定者氏名</span>
-          <input name="identifier" type="text" list="identifier-candidate-list" placeholder="候補から選択、または手入力" value="${escapeHtml(value(record?.identifier))}" />
+          <select data-person-choice-list="identifier-candidate-list" data-person-choice-target="identifier">
+            <option value="">候補から選択</option>
+          </select>
+          <input name="identifier" type="text" placeholder="手入力" value="${escapeHtml(value(record?.identifier))}" />
         </label>
       `;
     case "levelRead":
@@ -8055,6 +8106,9 @@ function bindOutputCellEditDynamicFields(editKey) {
         select.value = hasOption ? inputValue : "";
       });
     });
+  }
+  if (editKey === "discoverer" || editKey === "identifier") {
+    bindPersonChoiceSelects(cellEditFields);
   }
   if (editKey === "photos") {
     const photoInput = cellEditFields.querySelector("#cell-edit-photo-input");
