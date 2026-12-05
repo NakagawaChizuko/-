@@ -15428,8 +15428,11 @@ function openPdfPrintWindow({ title, pageSize, bodyHtml }) {
   const safeBody = bodyHtml || "<p>出力データがありません。</p>";
   const returnUrlEncoded = encodeURIComponent(window.location.href.split("#")[0]);
   const isAppleMobile = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isStandaloneApp = window.matchMedia?.("(display-mode: standalone)")?.matches || navigator.standalone === true;
+  const useSameWindowPreview = isAppleMobile || isStandaloneApp;
   const screenActions = `
     <div class="pdf-screen-actions">
+      <div class="pdf-mobile-help">スマホ：PDF出力を開く → 印刷プレビューを拡大 → 共有 →「ファイルに保存」</div>
       <button type="button" onclick="window.print()">PDF出力を開く</button>
       <button class="pdf-return-button" type="button" onclick="var returnUrl=decodeURIComponent('${returnUrlEncoded}');if(window.opener&&!window.opener.closed){window.opener.focus();window.close();}else{window.location.replace(returnUrl);}window.setTimeout(function(){if(!window.closed){window.location.replace(returnUrl);}},150);">入力フォームへ戻る</button>
     </div>
@@ -15446,6 +15449,17 @@ function openPdfPrintWindow({ title, pageSize, bodyHtml }) {
       <body>${screenActions}${safeBody}</body>
     </html>
   `;
+
+  if (useSameWindowPreview) {
+    // iOSのホーム画面版では別ウインドウが表示されないことがあるため、
+    // 保存済みデータには触れず、現在の画面だけを印刷プレビューへ切り替える。
+    persist();
+    document.open();
+    document.write(htmlText);
+    document.close();
+    window.scrollTo(0, 0);
+    return true;
+  }
 
   const printWindow = window.open("", "_blank");
   if (printWindow) {
@@ -15540,6 +15554,13 @@ function buildPdfPrintStyles(pageSizeRaw) {
       border-bottom: 1px solid #cbd5e1;
       box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
     }
+    .pdf-mobile-help {
+      align-self: center;
+      max-width: 440px;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 700;
+    }
     .pdf-screen-actions button {
       min-height: 42px;
       border: 1px solid #0f766e;
@@ -15557,6 +15578,11 @@ function buildPdfPrintStyles(pageSizeRaw) {
     @media print {
       .pdf-screen-actions { display: none !important; }
       body { padding-bottom: 0; }
+    }
+    @media (max-width: 700px) {
+      body { padding-bottom: 150px; }
+      .pdf-screen-actions { flex-wrap: wrap; }
+      .pdf-mobile-help { width: 100%; max-width: none; text-align: center; }
     }
     .pdf-page {
       width: 100%;
