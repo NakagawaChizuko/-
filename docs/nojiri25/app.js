@@ -2139,13 +2139,14 @@ function bindEvents() {
   }
 
   exportListCsvBtn.addEventListener("click", async () => {
-    if (!getListExportRecords().length) {
+    const records = getListExportRecords();
+    if (!records.length) {
       showToast("CSV出力対象データがありません");
       return;
     }
     const csv = buildListCsv();
     const result = await shareOrDownloadFile(
-      `nojiri-kaseki-list-${timestamp()}.csv`,
+      buildExportFileName(records, "list", "csv"),
       csv,
       "text/csv;charset=utf-8"
     );
@@ -2161,13 +2162,14 @@ function bindEvents() {
   });
 
   exportCardCsvBtn.addEventListener("click", async () => {
-    if (!getCardExportRecords().length) {
+    const records = getCardExportRecords();
+    if (!records.length) {
       showToast("カードCSVの出力対象データがありません");
       return;
     }
     const csv = buildCardCsv();
     const result = await shareOrDownloadFile(
-      `nojiri-kaseki-card-${timestamp()}.csv`,
+      buildExportFileName(records, "card", "csv"),
       csv,
       "text/csv;charset=utf-8"
     );
@@ -2274,7 +2276,7 @@ function bindEvents() {
     try {
       const exportState = await buildJsonExportState(selectedRecords);
       const json = JSON.stringify(exportState, null, 2);
-      downloadFile(buildJsonExportFileName(selectedRecords), json, "application/json");
+      downloadFile(buildExportFileName(selectedRecords, "", "json"), json, "application/json");
       if (location.protocol === "file:" && selectedRecords.length === state.records.length) {
         savedHtmlFullJsonExportCompleted = true;
         renderSavedHtmlStatus();
@@ -2612,29 +2614,6 @@ async function buildJsonExportState(recordsRaw = state.records) {
     );
   }
   return exportState;
-}
-
-function sanitizeJsonExportFilePart(valueRaw, fallback = "none") {
-  const sanitized = value(valueRaw)
-    .normalize("NFKC")
-    .replace(/[^0-9A-Za-z_-]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  return sanitized || fallback;
-}
-
-function buildJsonExportFileName(recordsRaw) {
-  const records = Array.isArray(recordsRaw) ? [...recordsRaw] : [];
-  const dates = [...new Set(records.map((record) => getRecordDate(record)).filter(Boolean))].sort();
-  const datePart = dates.length === 1
-    ? dates[0].replaceAll("-", "")
-    : dates.length > 1
-      ? `${dates[0].replaceAll("-", "")}-${dates[dates.length - 1].replaceAll("-", "")}`
-      : "date-none";
-  const specimenSorted = records.sort(compareRecordsBySpecimenNo);
-  const firstSpecimen = sanitizeJsonExportFilePart(specimenSorted[0]?.specimenNo, "no-none");
-  const lastSpecimen = sanitizeJsonExportFilePart(specimenSorted[specimenSorted.length - 1]?.specimenNo, firstSpecimen);
-  const specimenPart = firstSpecimen === lastSpecimen ? firstSpecimen : `${firstSpecimen}-to-${lastSpecimen}`;
-  return `nojiri-kaseki-${datePart}-${specimenPart}-${timestamp()}.json`;
 }
 
 async function importEmbeddedModels3d(importedStateRaw) {
@@ -14855,7 +14834,7 @@ async function exportListPdf() {
     specimenRangeLabel,
   });
   await exportPdfOutput({
-    title: "化石遺物リストout＿出力.pdf",
+    title: buildExportFileName(records, "list", "pdf"),
     pageSize: "A3 landscape",
     bodyHtml: html,
     desktopMessage: "リストPDFの印刷画面を開きました（保存先でPDFを選択）",
@@ -14870,7 +14849,7 @@ async function exportCardPdf() {
   }
   const html = buildCardPdfHtml(records);
   await exportPdfOutput({
-    title: "化石遺物カードout＿出力.pdf",
+    title: buildExportFileName(records, "card", "pdf"),
     pageSize: "A4 portrait",
     bodyHtml: html,
     desktopMessage: "カードPDFの印刷画面を開きました（保存先でPDFを選択）",
@@ -14890,8 +14869,14 @@ async function exportPlanPdf() {
     return;
   }
   const html = buildPlanPdfHtml(groups);
+  const unitParts = [...new Set(groups.map((group) => value(group.unitLabel)).filter(Boolean))].sort();
+  const categoryPart =
+    exportPlanCategory === EXPORT_CATEGORY_ALL_VALUE
+      ? "all-categories"
+      : `${exportPlanCategory}-${SPECIMEN_CATEGORY_MAP[exportPlanCategory] || ""}`;
+  const planFilePart = ["plan", categoryPart, ...unitParts].join("_");
   await exportPdfOutput({
-    title: "層準別平面図out＿出力.pdf",
+    title: buildExportFileName([], planFilePart, "pdf", exportPlanKuwaku),
     pageSize: "A4 portrait",
     bodyHtml: html,
     desktopMessage: "平面図PDFの印刷画面を開きました（保存先でPDFを選択）",
@@ -15518,6 +15503,7 @@ function openPdfPrintWindow({ title, pageSize, bodyHtml }) {
     printWindow.document.open();
     printWindow.document.write(htmlText);
     printWindow.document.close();
+    printWindow.document.title = title;
 
     let hasPrinted = false;
     const triggerPrint = () => {
@@ -15526,6 +15512,7 @@ function openPdfPrintWindow({ title, pageSize, bodyHtml }) {
       }
       hasPrinted = true;
       try {
+        printWindow.document.title = title;
         printWindow.focus();
         printWindow.print();
       } catch (_error) {
@@ -15556,6 +15543,7 @@ function openPdfPrintWindow({ title, pageSize, bodyHtml }) {
       const frameWindow = frame.contentWindow;
       if (frameWindow) {
         try {
+          frameWindow.document.title = title;
           frameWindow.focus();
           frameWindow.print();
         } catch (_error) {
@@ -17220,6 +17208,34 @@ function downloadBlobFile(fileName, blob) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function sanitizeExportFilenamePart(valueRaw, fallback = "none") {
+  const sanitized = value(valueRaw)
+    .normalize("NFKC")
+    .replace(/[^A-Za-z0-9_\-\u3040-\u30ff\u3400-\u9fff]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return sanitized || fallback;
+}
+
+function buildExportFileName(recordsRaw, suffix, extension, gridValueRaw = "") {
+  const records = Array.isArray(recordsRaw) ? recordsRaw : [];
+  const grids = [...new Set(records.map((record) => value(getRecordKuwaku(record))).filter(Boolean))];
+  const gridValue = value(gridValueRaw);
+  const gridPart = gridValue
+    ? gridValue
+    : grids.length === 1
+      ? grids[0]
+      : grids.length
+        ? "multiple-grids"
+        : "grid-none";
+  const suffixPart = value(suffix)
+    .split("_")
+    .filter(Boolean)
+    .map((part) => sanitizeExportFilenamePart(part))
+    .join("_");
+  return `${timestamp()}_${sanitizeExportFilenamePart(gridPart, "grid-none")}${suffixPart ? `_${suffixPart}` : ""}.${extension}`;
+}
+
 function escapeHtml(input) {
   return String(input || "")
     .replaceAll("&", "&amp;")
@@ -17236,7 +17252,7 @@ function timestamp() {
   const dd = String(now.getDate()).padStart(2, "0");
   const hh = String(now.getHours()).padStart(2, "0");
   const mi = String(now.getMinutes()).padStart(2, "0");
-  return `${yyyy}${mm}${dd}-${hh}${mi}`;
+  return `${yyyy}${mm}${dd}${hh}${mi}`;
 }
 
 function isLikelyQuotaExceededError(error) {

@@ -1,4 +1,4 @@
-const CACHE_NAME = "kaseki25-pwa-v125-direct-pdf";
+const CACHE_NAME = "kaseki25-pwa-v126-direct-pdf-export-filenames";
 const REQUIRED_ASSETS = [
   "./", "./index.html", "./styles.css", "./app.js",
   "./vendor/pdf/html2canvas.min.js", "./vendor/pdf/jspdf.umd.min.js",
