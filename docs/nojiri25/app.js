@@ -1085,6 +1085,20 @@ function bindEvents() {
     if (!(button instanceof HTMLButtonElement)) {
       return;
     }
+    if (button.dataset.multiPointDirection) {
+      const direction = button.dataset.multiPointDirection;
+      const directionInput = button
+        .closest(".multi-point-grid-distance-input")
+        ?.querySelector(`[data-multi-point-${direction}-dir]`);
+      if (!(directionInput instanceof HTMLInputElement)) {
+        return;
+      }
+      directionInput.value = value(button.dataset.value);
+      button.closest(".dir-tabs")?.querySelectorAll(".dir-tab").forEach((tab) => {
+        tab.classList.toggle("active", tab === button);
+      });
+      return;
+    }
     activateDirectionTab(button.dataset.group, button.dataset.value);
   });
   if (multiPointAddBtn && multiPointRows) {
@@ -3733,6 +3747,9 @@ function syncDirectionTabsFromForm() {
   syncLargeShapeSectionFromForm();
 
   document.querySelectorAll(".dir-tab").forEach((button) => {
+    if (button.dataset.multiPointDirection) {
+      return;
+    }
     const group = value(button.dataset.group);
     const selected = getDirectionGroupValue(group);
     button.classList.toggle("active", normalizeDirectionValue(group, button.dataset.value) === selected);
@@ -4283,23 +4300,33 @@ function createMultiPointRowElement(pointRaw = {}) {
     label.textContent = labelText;
     const wrap = document.createElement("div");
     wrap.className = "multi-point-input multi-point-grid-distance-input";
-    const select = document.createElement("select");
-    select.dataset[directionKey] = "1";
+    const directionInput = document.createElement("input");
+    directionInput.type = "hidden";
+    directionInput.dataset[directionKey] = "1";
+    directionInput.value = directionValue;
+    const tabs = document.createElement("div");
+    tabs.className = "dir-tabs";
     options.forEach((optionValue) => {
-      const option = document.createElement("option");
-      option.value = optionValue;
-      option.textContent = optionValue;
-      option.selected = optionValue === directionValue;
-      select.append(option);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = `dir-tab${optionValue === directionValue ? " active" : ""}`;
+      button.dataset.multiPointDirection = directionKey === "multiPointNsDir" ? "ns" : "ew";
+      button.dataset.value = optionValue;
+      button.textContent = optionValue;
+      tabs.append(button);
     });
     const input = document.createElement("input");
-    input.type = "text";
-    input.placeholder = "cm";
+    input.type = "number";
+    input.step = "any";
+    input.inputMode = "decimal";
     input.dataset[distanceKey] = "1";
     input.value = value(distanceValue);
+    const distanceRow = document.createElement("div");
+    distanceRow.className = "inline-cm-row compact-cm-row";
     const unit = document.createElement("span");
     unit.textContent = "cm";
-    wrap.append(select, input, unit);
+    distanceRow.append(input, unit);
+    wrap.append(directionInput, tabs, distanceRow);
     label.append(wrap);
     return label;
   };
@@ -16498,10 +16525,7 @@ function validateInputRequiredFields(siteSnapshot, recordFormData) {
     );
   }
   if (positionMethod !== "totalStation") {
-    recordRequiredFields.splice(6, 0,
-      ["レベル読値（上面）", recordFormData.get("levelUpperCm")],
-      ["レベル読値（下底）", recordFormData.get("levelLowerCm")]
-    );
+    recordRequiredFields.splice(6, 0, ["レベル読値（上面）", recordFormData.get("levelUpperCm")]);
   } else {
     const tsError = getTotalStationInputError(true);
     if (tsError) {
@@ -16599,9 +16623,6 @@ function getMissingRequiredKeys(record) {
   if (positionMethod !== "totalStation") {
     if (!value(record.levelUpperCm)) {
       missing.add("levelUpperCm");
-    }
-    if (!value(record.levelLowerCm)) {
-      missing.add("levelLowerCm");
     }
   } else if (!value(record.altitudeDirectM)) {
     missing.add("altitudeDirectM");
