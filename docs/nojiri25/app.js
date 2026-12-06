@@ -4046,8 +4046,10 @@ function getGridMultiPointForForm(point) {
         zAltitudeM: value(point?.zAltitudeM),
       };
     }
-    const xEastM = Number(point?.xEastM);
-    const yNorthM = Number(point?.yNorthM);
+    const xEastRaw = value(point?.xEastM);
+    const yNorthRaw = value(point?.yNorthM);
+    const xEastM = xEastRaw === "" ? Number.NaN : Number(xEastRaw);
+    const yNorthM = yNorthRaw === "" ? Number.NaN : Number(yNorthRaw);
     return {
       pointName: value(point?.pointName),
       nsDir: "北から",
