@@ -167,6 +167,43 @@ main {
   margin-bottom: 12px;
 }
 
+.collapsible-section > .collapsible-summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  user-select: none;
+}
+
+.collapsible-section > .collapsible-summary::-webkit-details-marker {
+  display: none;
+}
+
+.collapsible-section > .collapsible-summary::before {
+  content: "▼";
+  flex: 0 0 auto;
+  font-size: 0.78rem;
+  color: var(--accent);
+  transition: transform 0.15s ease;
+}
+
+.collapsible-section:not([open]) > .collapsible-summary::before {
+  transform: rotate(-90deg);
+}
+
+.collapsible-section > .collapsible-summary h2 {
+  margin: 0;
+}
+
+.collapse-hint {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
 #input-tab .panel,
 #edit-tab .panel {
   background: #eceff3;

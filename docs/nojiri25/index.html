@@ -39,8 +39,11 @@
     <main>
       <section id="input-tab" class="tab-panel">
         <form id="site-form" class="panel">
-          <h2>区画（グリッド）情報（<span class="required-note">*は必須項目です</span>）</h2>
-          <div class="grid cols-3">
+          <details class="collapsible-section" open>
+            <summary class="collapsible-summary">
+              <h2>区画（グリッド）情報（<span class="required-note">*は必須項目です</span>）<span class="collapse-hint">【三角マークを押すと折りたたみ】</span></h2>
+            </summary>
+            <div class="grid cols-3">
             <label class="site-kuwaku"><span class="label-title">区画（グリッド）名<span class="required">*</span>　　　　例：（25 - Ⅰ - C - 4 )</span>
               <div class="kuwaku-input">
                 <input name="kuwakuHeadA" type="text" value="25" />
@@ -116,10 +119,11 @@
               <span class="label-title">班長・記載係名簿</span>
               <span id="roster-status" class="hint-text">日付と発掘班で自動入力</span>
             </div>
-          </div>
-          <div class="panel-actions">
-            <button type="submit">区画（グリッド）情報を保存</button>
-          </div>
+            </div>
+            <div class="panel-actions">
+              <button type="submit">区画（グリッド）情報を保存</button>
+            </div>
+          </details>
         </form>
 
         <div id="record-form-host">
