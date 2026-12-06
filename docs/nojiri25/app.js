@@ -5663,7 +5663,7 @@ function resetRecordForm({ showMessage }) {
   syncCustomLargeImageStatus();
 
   nsDirInput.value = "北から";
-  ewDirInput.value = "東から";
+  ewDirInput.value = "西から";
   restoreSavedTotalStationSetup();
   syncDirectionTabsFromForm();
   syncAltitudeDirectInputUi({ clearWhenDisabled: true });
@@ -6305,7 +6305,7 @@ function insertRowFromList(recordId, preferredKuwaku = "", recordRaw = null) {
     photoRulerChecked: "",
     nsDir: "北から",
     nsCm: "",
-    ewDir: "東から",
+    ewDir: "西から",
     ewCm: "",
     multiPoints: [],
     planSizeMode: "通常",
