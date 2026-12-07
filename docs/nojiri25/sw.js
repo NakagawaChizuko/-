@@ -1,4 +1,4 @@
-const CACHE_NAME = "kaseki25-pwa-v130-west-default";
+const CACHE_NAME = "kaseki25-pwa-v131-training-anon";
 const REQUIRED_ASSETS = [
   "./", "./index.html", "./styles.css", "./app.js",
   "./vendor/pdf/html2canvas.min.js", "./vendor/pdf/jspdf.umd.min.js",

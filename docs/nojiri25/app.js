@@ -5936,6 +5936,7 @@ function openRecordForEdit(recordId, preferredKuwaku = "", recordIndexRaw = "") 
   if (editScribeInput) {
     editScribeInput.value = value(record.scribe) || value(state.site?.scribe);
   }
+  bindPersonChoiceSelects(editTabPanel || document);
   isOverwriteMode = true;
   overwriteOriginalRecord = { ...record };
   const recordIndex = state.records.findIndex((item) => item === record);
@@ -7999,7 +8000,7 @@ function buildOutputCellEditFieldsHtml(record, editKey) {
       return `
         <label>
           <span class="label-title">発見者氏名</span>
-          <select data-person-choice-list="recording-practice-candidate-list" data-person-choice-target="discoverer">
+          <select data-person-choice-list="discoverer-candidate-list" data-person-choice-target="discoverer">
             <option value="">候補から選択</option>
           </select>
           <input name="discoverer" type="text" placeholder="手入力" value="${escapeHtml(value(record?.discoverer))}" />
